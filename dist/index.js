@@ -133,7 +133,7 @@ const MAX_CAUSES = 5;
 * @returns The attributes.
 * @internal
 */
-function exceptionAttributes(value) {
+function semanticExceptionAttributes(value) {
 	if (typeof value === "string") return { [ATTR_EXCEPTION_MESSAGE]: value };
 	if (isErrorLike(value)) {
 		const { name, message } = value;
@@ -235,7 +235,7 @@ const consoleExceptionProcessor = {
 	onEmit: (logRecord) => {
 		const error = consoleError;
 		consoleError = void 0;
-		if (error !== void 0 && logRecord.eventName === "browser.console") logRecord.setAttributes(exceptionAttributes(error));
+		if (error !== void 0 && logRecord.eventName === "browser.console") logRecord.setAttributes(semanticExceptionAttributes(error));
 	},
 	forceFlush: () => Promise.resolve(),
 	shutdown: () => Promise.resolve()
@@ -269,7 +269,7 @@ function recordException(error, attributes, options) {
 		eventName: "exception",
 		severityNumber: options?.severityNumber ?? SeverityNumber.ERROR,
 		attributes: {
-			...exceptionAttributes(error),
+			...semanticExceptionAttributes(error),
 			...attributes
 		}
 	});
@@ -309,7 +309,7 @@ function listenForResourceErrors(sanitizeUrl) {
 	};
 }
 /**
-* Upstream's errors instrumentation with {@link exceptionAttributes}, which also records failed
+* Upstream's errors instrumentation with {@link semanticExceptionAttributes}, which also records failed
 * resource loads ({@link listenForResourceErrors}) while it is enabled.
 *
 * @internal
@@ -321,7 +321,7 @@ var ErrorsAndResourceLoadsInstrumentation = class extends ErrorsInstrumentation 
 		super({
 			enabled: false,
 			applyCustomAttributes: (error) => ({
-				...exceptionAttributes(error),
+				...semanticExceptionAttributes(error),
 				...guardedAttributes(customAttributes, error)
 			})
 		});
