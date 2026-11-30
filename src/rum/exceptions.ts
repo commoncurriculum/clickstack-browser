@@ -1,5 +1,9 @@
-import { diag, type Attributes } from "@opentelemetry/api";
-import { SeverityNumber } from "@opentelemetry/api-logs";
+import {
+  diag,
+  logs,
+  SeverityNumber,
+  type Attributes,
+} from "@opentelemetry/api";
 import { ErrorsInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/errors";
 import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import {
@@ -8,7 +12,6 @@ import {
   ATTR_EXCEPTION_TYPE,
   ATTR_URL_FULL,
 } from "@opentelemetry/semantic-conventions";
-import { logs } from "../logs-api.ts";
 import { VERSION } from "../version.ts";
 
 const SCOPE = "@clickhouse/clickstack-browser";
@@ -315,7 +318,6 @@ export class ErrorsAndResourceLoadsInstrumentation extends ErrorsInstrumentation
     customAttributes: ((error: unknown) => Attributes) | undefined,
   ) {
     super({
-      enabled: false,
       applyCustomAttributes: (error) => ({
         ...semanticExceptionAttributes(error),
         ...guardedAttributes(customAttributes, error),
@@ -324,13 +326,13 @@ export class ErrorsAndResourceLoadsInstrumentation extends ErrorsInstrumentation
     this.#sanitizeUrl = sanitizeUrl;
   }
 
-  override enable(): void {
-    super.enable();
-    this.#stopResourceErrors ??= listenForResourceErrors(this.#sanitizeUrl);
+  protected override _onEnable(): void {
+    super._onEnable();
+    this.#stopResourceErrors = listenForResourceErrors(this.#sanitizeUrl);
   }
 
-  override disable(): void {
-    super.disable();
+  protected override _onDisable(): void {
+    super._onDisable();
     this.#stopResourceErrors?.();
     this.#stopResourceErrors = undefined;
   }

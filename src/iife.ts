@@ -6,8 +6,7 @@
  * @packageDocumentation
  */
 
-import { context, trace } from "@opentelemetry/api";
-import { logs } from "./logs-api.ts";
+import { context, logs, trace } from "@opentelemetry/api";
 
 export * from "./index.ts";
 

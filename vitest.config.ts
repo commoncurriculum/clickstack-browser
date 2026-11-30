@@ -9,7 +9,6 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "@opentelemetry/api",
-      "@opentelemetry/api-logs",
       "@opentelemetry/browser-instrumentation/experimental/console",
       "@opentelemetry/browser-instrumentation/experimental/errors",
       "@opentelemetry/browser-instrumentation/experimental/fetch",

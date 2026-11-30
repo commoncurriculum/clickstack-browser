@@ -429,50 +429,42 @@ async function start(
   );
   const consoleLevel = options.console ?? "error";
 
-  // Constructed disabled: an enabled instrumentation starts in its constructor before the SDK's
-  // providers exist and loses its first events (such as the initial navigation)
   const instrumentations = [
     options.fetch !== false &&
       new FetchInstrumentation({
-        enabled: false,
         ignoreUrls,
         propagateTraceHeaderCorsUrls,
         ...sanitize,
       }),
     options.xhr !== false &&
       new XhrInstrumentation({
-        enabled: false,
         ignoreUrls,
         propagateTraceHeaderCorsUrls,
         ...sanitize,
       }),
     options.resourceTiming !== false &&
-      new ResourceTimingInstrumentation({ enabled: false, ignoreUrls }),
+      new ResourceTimingInstrumentation({ ignoreUrls }),
     options.errors !== false &&
       new ErrorsAndResourceLoadsInstrumentation(
         sanitizeUrl,
         options.exceptionAttributes,
       ),
-    options.navigation !== false &&
-      new NavigationInstrumentation({ enabled: false, ...sanitize }),
-    options.navigationTiming !== false &&
-      new NavigationTimingInstrumentation({ enabled: false }),
-    options.userAction !== false &&
-      new UserActionInstrumentation({ enabled: false }),
+    options.navigation !== false && new NavigationInstrumentation(sanitize),
+    options.navigationTiming !== false && new NavigationTimingInstrumentation(),
+    options.userAction !== false && new UserActionInstrumentation(),
     options.webVitals !== false &&
       new WebVitalsInstrumentation({
-        enabled: false,
         // A vital is reported long after it is measured, often on the next click, whose
         // interaction would otherwise claim it.
         applyCustomLogRecordData: (record) => {
           record.context = ROOT_CONTEXT;
         },
       }),
+    // Its base class starts it in the constructor, before the SDK's providers exist
     options.longTask !== false &&
       new LongTaskInstrumentation({ enabled: false }),
     consoleLevel &&
       new ConsoleInstrumentation({
-        enabled: false,
         logMethods: CONSOLE_METHODS[consoleLevel],
         messageSerializer: serializeConsoleArgs,
       }),
