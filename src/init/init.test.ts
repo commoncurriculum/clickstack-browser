@@ -838,7 +838,7 @@ test("ignores a second init on the page, and an init after shutdown", async () =
   second.init({ endpoint: "/otel", serviceName: "other" });
   expect(
     warn.mock.calls.filter(([message]) =>
-      String(message).startsWith("@clickhouse/clickstack-browser"),
+      message.startsWith("@clickhouse/clickstack-browser"),
     ),
   ).toEqual([
     [
