@@ -17,11 +17,11 @@ The package is ESM only. `@opentelemetry/api` and `@opentelemetry/browser-sdk` a
 dependencies, which npm and pnpm install automatically. With Yarn, add them yourself:
 
 ```sh
-yarn add @clickhouse/clickstack-browser @opentelemetry/api@~1.9.1 @opentelemetry/browser-sdk@^0.6.0
+yarn add @clickhouse/clickstack-browser @opentelemetry/api@~1.10.0 @opentelemetry/browser-sdk@^0.9.1
 ```
 
-Keep a single copy of `@opentelemetry/api` at 1.9.x; `npm ls @opentelemetry/api` lists them. A copy
-at another version, including 1.10 from OpenTelemetry JS 3.x, makes registration fail silently, so
+Keep a single copy of `@opentelemetry/api` at 1.10.x; `npm ls @opentelemetry/api` lists them. A copy
+at another version, including 1.9 from OpenTelemetry JS 2.x, makes registration fail silently, so
 the SDK's telemetry or the spans from your own `trace.getTracer()` calls go missing.
 
 ### Script tag
@@ -248,12 +248,8 @@ startBrowserSdk({
     processors: [createSessionSpanProcessor(sessionManager)],
     exportConfig: { url: tracesUrl },
   },
-  // enabled: false lets the SDK enable them once its providers exist.
   instrumentations: [
-    new FetchInstrumentation({
-      ignoreUrls: [tracesUrl, logsUrl],
-      enabled: false,
-    }),
+    new FetchInstrumentation({ ignoreUrls: [tracesUrl, logsUrl] }),
   ],
 });
 
@@ -311,8 +307,8 @@ const replay = startReplay({
 
 - Browsers: Baseline Widely available (ES2022). No `eval`, so a strict Content Security Policy
   works; `connect-src` must allow the endpoint.
-- OpenTelemetry: the 1.x line supports OpenTelemetry JS 2.x: `@opentelemetry/api` `>=1.9.1 <1.10.0`
-  and `@opentelemetry/browser-sdk` `^0.6.0`.
+- OpenTelemetry: the 2.x line supports OpenTelemetry JS 3.x: `@opentelemetry/api` `>=1.10.0 <1.11.0`
+  and `@opentelemetry/browser-sdk` `^0.9.1`. The 1.x line supports OpenTelemetry JS 2.x.
 
 ## Testing
 

@@ -2,8 +2,8 @@ import {
   diag,
   DiagConsoleLogger,
   DiagLogLevel,
-  ROOT_CONTEXT,
   type Attributes,
+  type SpanContext,
 } from "@opentelemetry/api";
 import {
   ConsoleInstrumentation,
@@ -12,6 +12,7 @@ import {
 import { FetchInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/fetch";
 import { NavigationInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/navigation";
 import { NavigationTimingInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/navigation-timing";
+import { ResourceTimingInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/resource-timing";
 import { UserActionInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/user-action";
 import { WebVitalsInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/web-vitals";
 import { XhrInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/xhr";
@@ -38,7 +39,10 @@ import {
   JsonTraceSerializer,
 } from "@opentelemetry/otlp-transformer";
 import { detectResources } from "@opentelemetry/resources";
-import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
+import {
+  BatchLogRecordProcessor,
+  type LogRecordProcessor,
+} from "@opentelemetry/sdk-logs";
 import {
   BatchSpanProcessor,
   type SpanProcessor,
@@ -231,6 +235,21 @@ export interface ClickStackBrowserCommonOptions {
 // limit. Logs wait 5 s like spans, instead of upstream's 1 s, so an active page sends fewer requests.
 const BATCH_CONFIG = { maxExportBatchSize: 64, scheduledDelayMillis: 5000 };
 
+// A vital is reported long after it is measured, often on the next click, whose span or
+// interaction would otherwise claim it.
+const webVitalWithoutTraceProcessor: LogRecordProcessor = {
+  onEmit: (logRecord: {
+    eventName?: string;
+    spanContext?: SpanContext | undefined;
+  }) => {
+    if (logRecord.eventName === "browser.web_vital") {
+      logRecord.spanContext = undefined;
+    }
+  },
+  forceFlush: () => Promise.resolve(),
+  shutdown: () => Promise.resolve(),
+};
+
 // Kept in step with ClickStackBrowserOptions by the type check, for the unknown-option warning
 const OPTION_NAMES = new Set(
   Object.keys({
@@ -387,11 +406,6 @@ async function start(
 
   run.sessionManager = sessionManager;
   await sessionManager.start();
-
-  // Loaded on demand because the module reads `window` when imported, which breaks server-side
-  // imports of this package.
-  const { ResourceTimingInstrumentation } =
-    await import("@opentelemetry/browser-instrumentation/experimental/resource-timing");
   if (run.stopping !== undefined) {
     return;
   }
@@ -452,14 +466,7 @@ async function start(
     options.navigation !== false && new NavigationInstrumentation(sanitize),
     options.navigationTiming !== false && new NavigationTimingInstrumentation(),
     options.userAction !== false && new UserActionInstrumentation(),
-    options.webVitals !== false &&
-      new WebVitalsInstrumentation({
-        // A vital is reported long after it is measured, often on the next click, whose
-        // interaction would otherwise claim it.
-        applyCustomLogRecordData: (record) => {
-          record.context = ROOT_CONTEXT;
-        },
-      }),
+    options.webVitals !== false && new WebVitalsInstrumentation(),
     // Its base class starts it in the constructor, before the SDK's providers exist
     options.longTask !== false &&
       new LongTaskInstrumentation({ enabled: false }),
@@ -477,6 +484,7 @@ async function start(
     resourceAttributes,
     logs: {
       processors: [
+        webVitalWithoutTraceProcessor,
         createSessionLogRecordProcessor(sessionManager),
         createDocumentLogRecordProcessor(documentProvider),
         userLogRecordProcessor,
