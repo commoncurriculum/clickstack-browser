@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `SentrySpanProcessor` from `@clickhouse/clickstack-browser/sentry`: sends spans to Sentry as
+  transactions through `@sentry/browser` 11, as `SentrySpanProcessor` of `@sentry/opentelemetry` 10
+  did ([Sentry](README.md#sentry)). `@sentry/core` 11 is an optional peer dependency.
+
 ## 2.0.0
 
 ### Upgrade notes
