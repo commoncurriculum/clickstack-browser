@@ -1,9 +1,8 @@
 import { n as ReplayRecording, t as RecordFunction } from "./recorder.js";
-import { Attributes, Context } from "@opentelemetry/api";
+import { Attributes, Context, SeverityNumber } from "@opentelemetry/api";
 import { SessionIdGenerator, SessionStore } from "@opentelemetry/browser-sdk/session";
 import "@opentelemetry/sdk-logs";
 import { SpanProcessor } from "@opentelemetry/sdk-trace";
-import { SeverityNumber } from "@opentelemetry/api-logs";
 import { ErrorsInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/errors";
 /**
  * How much of the console is captured as `browser.console` log events. Each level includes the

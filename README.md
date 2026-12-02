@@ -17,11 +17,11 @@ The package is ESM only. `@opentelemetry/api` and `@opentelemetry/browser-sdk` a
 dependencies, which npm and pnpm install automatically. With Yarn, add them yourself:
 
 ```sh
-yarn add @clickhouse/clickstack-browser @opentelemetry/api@~1.9.1 @opentelemetry/browser-sdk@^0.6.0
+yarn add @clickhouse/clickstack-browser @opentelemetry/api@~1.10.0 @opentelemetry/browser-sdk@^0.9.1
 ```
 
-Keep a single copy of `@opentelemetry/api` at 1.9.x; `npm ls @opentelemetry/api` lists them. A copy
-at another version, including 1.10 from OpenTelemetry JS 3.x, makes registration fail silently, so
+Keep a single copy of `@opentelemetry/api` at 1.10.x; `npm ls @opentelemetry/api` lists them. A copy
+at another version, including 1.9 from OpenTelemetry JS 2.x, makes registration fail silently, so
 the SDK's telemetry or the spans from your own `trace.getTracer()` calls go missing.
 
 ### Script tag
@@ -171,6 +171,36 @@ try {
 - Inside an active span, `recordException` links the event to it. Browsers lose the active span
   after an `await`, unless `interactions` is on, which links it to the open interaction.
 
+### Sentry
+
+Apps that report errors with `@sentry/browser` 11 can send the same spans to Sentry with
+`SentrySpanProcessor` from `@clickhouse/clickstack-browser/sentry`, which needs `@sentry/core` at
+the version `@sentry/browser` uses. It does what `SentrySpanProcessor` of
+`@sentry/opentelemetry` 10 did, which no longer exists in 11 and needs OpenTelemetry JS 2.x:
+
+```ts
+import * as Sentry from "@sentry/browser";
+import { init } from "@clickhouse/clickstack-browser";
+import { SentrySpanProcessor } from "@clickhouse/clickstack-browser/sentry";
+
+Sentry.init({ dsn: "https://public@example.ingest.sentry.io/1" });
+init({
+  endpoint: "https://otel.example.com",
+  serviceName: "web-app",
+  spanProcessors: [new SentrySpanProcessor()],
+});
+```
+
+- Each root span becomes a Sentry transaction, with the spans under it as its child spans, under
+  the same trace and span ids. Its op and name are inferred from HTTP, database, RPC, messaging and
+  FaaS attributes, and its status from the span status or an HTTP or gRPC status code.
+- A span whose parent is remote, such as one continuing a trace from a message, starts a
+  transaction. A span that ends after its root was sent becomes a transaction of its own. Spans wait
+  up to 5 minutes for their root to end.
+- Every span the OpenTelemetry sampler records is sent; Sentry's `tracesSampleRate` does not
+  apply. `beforeSendTransaction` sees each transaction and can drop it, whatever the
+  `traceLifecycle`.
+
 ## Privacy
 
 By default, replay masks all text and the values of every `input` (hidden inputs included),
@@ -248,12 +278,8 @@ startBrowserSdk({
     processors: [createSessionSpanProcessor(sessionManager)],
     exportConfig: { url: tracesUrl },
   },
-  // enabled: false lets the SDK enable them once its providers exist.
   instrumentations: [
-    new FetchInstrumentation({
-      ignoreUrls: [tracesUrl, logsUrl],
-      enabled: false,
-    }),
+    new FetchInstrumentation({ ignoreUrls: [tracesUrl, logsUrl] }),
   ],
 });
 
@@ -311,8 +337,8 @@ const replay = startReplay({
 
 - Browsers: Baseline Widely available (ES2022). No `eval`, so a strict Content Security Policy
   works; `connect-src` must allow the endpoint.
-- OpenTelemetry: the 1.x line supports OpenTelemetry JS 2.x: `@opentelemetry/api` `>=1.9.1 <1.10.0`
-  and `@opentelemetry/browser-sdk` `^0.6.0`.
+- OpenTelemetry: the 2.x line supports OpenTelemetry JS 3.x: `@opentelemetry/api` `>=1.10.0 <1.11.0`
+  and `@opentelemetry/browser-sdk` `^0.9.1`. The 1.x line supports OpenTelemetry JS 2.x.
 
 ## Testing
 

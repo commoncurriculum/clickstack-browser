@@ -1,9 +1,10 @@
 import { a as ATTR_USER_NAME, c as guardSanitizeUrl, d as post, f as pageState, h as signalUrl, i as ATTR_USER_ID, l as VERSION, m as resolveUrl, n as ATTR_USER_EMAIL, o as ATTR_USER_ROLES, p as hasSignalPath, r as ATTR_USER_FULL_NAME, s as createUrlSanitizerLogRecordProcessor, u as compress } from "./semconv.js";
-import { DiagConsoleLogger, DiagLogLevel, ROOT_CONTEXT, context, diag, trace } from "@opentelemetry/api";
+import { DiagConsoleLogger, DiagLogLevel, ROOT_CONTEXT, SeverityNumber, context, diag, logs, trace } from "@opentelemetry/api";
 import { ConsoleInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/console";
 import { FetchInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/fetch";
 import { NavigationInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/navigation";
 import { NavigationTimingInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/navigation-timing";
+import { ResourceTimingInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/resource-timing";
 import { UserActionInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/user-action";
 import { WebVitalsInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/web-vitals";
 import { XhrInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/xhr";
@@ -18,7 +19,6 @@ import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import { ATTR_DEPLOYMENT_ENVIRONMENT_NAME, ATTR_EXCEPTION_MESSAGE, ATTR_EXCEPTION_STACKTRACE, ATTR_EXCEPTION_TYPE, ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION, ATTR_TELEMETRY_DISTRO_NAME, ATTR_TELEMETRY_DISTRO_VERSION, ATTR_URL_FULL } from "@opentelemetry/semantic-conventions";
 import { ExportResultCode } from "@opentelemetry/core";
-import { SeverityNumber, logs } from "@opentelemetry/api-logs";
 import { ErrorsInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/errors";
 // src/internal/otlp-exporter.ts
 const KEEPALIVE_PART_BYTES = 16384;
@@ -318,21 +318,18 @@ var ErrorsAndResourceLoadsInstrumentation = class extends ErrorsInstrumentation 
 	#sanitizeUrl;
 	#stopResourceErrors;
 	constructor(sanitizeUrl, customAttributes) {
-		super({
-			enabled: false,
-			applyCustomAttributes: (error) => ({
-				...semanticExceptionAttributes(error),
-				...guardedAttributes(customAttributes, error)
-			})
-		});
+		super({ applyCustomAttributes: (error) => ({
+			...semanticExceptionAttributes(error),
+			...guardedAttributes(customAttributes, error)
+		}) });
 		this.#sanitizeUrl = sanitizeUrl;
 	}
-	enable() {
-		super.enable();
-		this.#stopResourceErrors ??= listenForResourceErrors(this.#sanitizeUrl);
+	_onEnable() {
+		super._onEnable();
+		this.#stopResourceErrors = listenForResourceErrors(this.#sanitizeUrl);
 	}
-	disable() {
-		super.disable();
+	_onDisable() {
+		super._onDisable();
 		this.#stopResourceErrors?.();
 		this.#stopResourceErrors = void 0;
 	}
@@ -592,6 +589,13 @@ const BATCH_CONFIG = {
 	maxExportBatchSize: 64,
 	scheduledDelayMillis: 5e3
 };
+const webVitalWithoutTraceProcessor = {
+	onEmit: (logRecord) => {
+		if (logRecord.eventName === "browser.web_vital") logRecord.spanContext = void 0;
+	},
+	forceFlush: () => Promise.resolve(),
+	shutdown: () => Promise.resolve()
+};
 const OPTION_NAMES = new Set(Object.keys({
 	endpoint: true,
 	tracesEndpoint: true,
@@ -684,7 +688,6 @@ async function start(options, tracesUrl, logsUrl, warnings) {
 	});
 	run.sessionManager = sessionManager;
 	await sessionManager.start();
-	const { ResourceTimingInstrumentation } = await import("@opentelemetry/browser-instrumentation/experimental/resource-timing");
 	if (run.stopping !== void 0) return;
 	run.sessionId = sessionManager.getSessionId();
 	sessionManager.addObserver({
@@ -713,37 +716,23 @@ async function start(options, tracesUrl, logsUrl, warnings) {
 	const consoleLevel = options.console ?? "error";
 	const instrumentations = [
 		options.fetch !== false && new FetchInstrumentation({
-			enabled: false,
 			ignoreUrls,
 			propagateTraceHeaderCorsUrls,
 			...sanitize
 		}),
 		options.xhr !== false && new XhrInstrumentation({
-			enabled: false,
 			ignoreUrls,
 			propagateTraceHeaderCorsUrls,
 			...sanitize
 		}),
-		options.resourceTiming !== false && new ResourceTimingInstrumentation({
-			enabled: false,
-			ignoreUrls
-		}),
+		options.resourceTiming !== false && new ResourceTimingInstrumentation({ ignoreUrls }),
 		options.errors !== false && new ErrorsAndResourceLoadsInstrumentation(sanitizeUrl, options.exceptionAttributes),
-		options.navigation !== false && new NavigationInstrumentation({
-			enabled: false,
-			...sanitize
-		}),
-		options.navigationTiming !== false && new NavigationTimingInstrumentation({ enabled: false }),
-		options.userAction !== false && new UserActionInstrumentation({ enabled: false }),
-		options.webVitals !== false && new WebVitalsInstrumentation({
-			enabled: false,
-			applyCustomLogRecordData: (record) => {
-				record.context = ROOT_CONTEXT;
-			}
-		}),
+		options.navigation !== false && new NavigationInstrumentation(sanitize),
+		options.navigationTiming !== false && new NavigationTimingInstrumentation(),
+		options.userAction !== false && new UserActionInstrumentation(),
+		options.webVitals !== false && new WebVitalsInstrumentation(),
 		options.longTask !== false && new LongTaskInstrumentation({ enabled: false }),
 		consoleLevel && new ConsoleInstrumentation({
-			enabled: false,
 			logMethods: CONSOLE_METHODS[consoleLevel],
 			messageSerializer: serializeConsoleArgs
 		})
@@ -753,6 +742,7 @@ async function start(options, tracesUrl, logsUrl, warnings) {
 		logLevel: "WARN",
 		resourceAttributes,
 		logs: { processors: [
+			webVitalWithoutTraceProcessor,
 			createSessionLogRecordProcessor(sessionManager),
 			createDocumentLogRecordProcessor(documentProvider),
 			userLogRecordProcessor,
