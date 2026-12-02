@@ -47,6 +47,18 @@ function functions(value) {
 }
 
 /**
+ * Treats the `./sentry` module namespace as its exports.
+ *
+ * @param {unknown} value - The namespace.
+ * @returns {{ SentrySpanProcessor: new () => { forceFlush(): Promise<void>, shutdown(): Promise<void> } }} The same value.
+ */
+function sentryEntry(value) {
+  return /** @type {{ SentrySpanProcessor: new () => { forceFlush(): Promise<void>, shutdown(): Promise<void> } }} */ (
+    value
+  );
+}
+
+/**
  * Calls every public function of the `.` entry and of a `./replay` controller.
  *
  * @param {Record<string, (...args: unknown[]) => unknown>} api - The `.` exports.
@@ -78,6 +90,10 @@ test("the ESM entries import and run without a page", async () => {
   const replay = functions(await import(new URL("replay.js", DIST).href));
 
   await exercise(main, (options) => replay["startReplay"]?.(options));
+  const sentry = sentryEntry(await import(new URL("sentry.js", DIST).href));
+  const processor = new sentry.SentrySpanProcessor();
+  await processor.forceFlush();
+  await processor.shutdown();
   assert.deepEqual(calls, []);
 });
 

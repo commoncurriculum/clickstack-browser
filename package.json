@@ -37,12 +37,17 @@
       "types": "./dist/replay.d.ts",
       "default": "./dist/replay.js"
     },
+    "./sentry": {
+      "types": "./dist/sentry.d.ts",
+      "default": "./dist/sentry.js"
+    },
     "./package.json": "./package.json"
   },
   "unpkg": "./dist/clickstack.iife.js",
   "jsdelivr": "./dist/clickstack.iife.js",
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "scripts": {
     "build": "tsdown",
@@ -71,7 +76,13 @@
   },
   "peerDependencies": {
     "@opentelemetry/api": ">=1.10.0 <1.11.0",
-    "@opentelemetry/browser-sdk": "^0.9.1"
+    "@opentelemetry/browser-sdk": "^0.9.1",
+    "@sentry/core": "^11.23.0"
+  },
+  "peerDependenciesMeta": {
+    "@sentry/core": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
@@ -81,6 +92,8 @@
     "@opentelemetry/browser-sdk": "0.9.1",
     "@playwright/test": "1.64.1",
     "@rrweb/types": "2.2.0",
+    "@sentry/browser": "11.23.0",
+    "@sentry/core": "11.23.0",
     "@size-limit/preset-small-lib": "14.2.0",
     "@types/node": "24.19.2",
     "@vitest/browser-playwright": "5.0.5",
@@ -133,6 +146,17 @@
       ],
       "gzip": true,
       "limit": "30 kB"
+    },
+    {
+      "name": "npm: ./sentry",
+      "path": "dist/sentry.js",
+      "import": "{ SentrySpanProcessor }",
+      "ignore": [
+        "@opentelemetry",
+        "@sentry"
+      ],
+      "gzip": true,
+      "limit": "3.5 kB"
     },
     {
       "name": "IIFE: dist/clickstack.iife.js",

@@ -50,7 +50,11 @@ const notices = `/*! ${pkg.name} ${pkg.version} | ${pkg.license}
 
 export default defineConfig([
   {
-    entry: { index: "src/index.ts", replay: "src/replay.ts" },
+    entry: {
+      index: "src/index.ts",
+      replay: "src/replay.ts",
+      sentry: "src/sentry.ts",
+    },
     format: "esm",
     platform: "browser",
     target: "es2022",

@@ -31,6 +31,8 @@ export default defineConfig({
       "@opentelemetry/sdk-trace",
       "@opentelemetry/semantic-conventions",
       "@rrweb/record",
+      "@sentry/browser",
+      "@sentry/core",
     ],
   },
   test: {
