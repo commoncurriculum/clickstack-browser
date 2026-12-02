@@ -4,6 +4,7 @@ ignorePaths:
   - .git/
   - package-lock.json
   - LICENSE
+  - NOTICE
 words:
   - attw
   - bearertokenauth

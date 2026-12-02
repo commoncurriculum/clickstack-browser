@@ -1,3 +1,4 @@
+/*! Derived from sentry-javascript, MIT License, Copyright (c) 2019 Functional Software, Inc. dba Sentry. See NOTICE. */
 import { SpanKind, SpanStatusCode, type Attributes } from "@opentelemetry/api";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import {

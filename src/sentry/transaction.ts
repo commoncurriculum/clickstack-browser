@@ -1,3 +1,4 @@
+/*! Derived from sentry-javascript, MIT License, Copyright (c) 2019 Functional Software, Inc. dba Sentry. See NOTICE. */
 import type { Attributes } from "@opentelemetry/api";
 import type { Span } from "@opentelemetry/sdk-trace";
 import { ATTR_HTTP_RESPONSE_STATUS_CODE } from "@opentelemetry/semantic-conventions";
