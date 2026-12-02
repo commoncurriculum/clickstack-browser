@@ -1,6 +1,5 @@
-import { context, diag, propagation, trace } from "@opentelemetry/api";
+import { context, diag, logs, propagation, trace } from "@opentelemetry/api";
 import { afterEach, beforeEach, expect, vi } from "vitest";
-import { logs } from "../logs-api.ts";
 import { setAttributes } from "../rum/attributes.ts";
 import { setUser } from "../rum/user.ts";
 

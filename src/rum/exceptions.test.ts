@@ -2,8 +2,8 @@ import {
   LoggerProvider,
   type ReadableLogRecord,
 } from "@opentelemetry/sdk-logs";
+import { logs } from "@opentelemetry/api";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { logs } from "../logs-api.ts";
 import {
   consoleExceptionProcessor,
   semanticExceptionAttributes,

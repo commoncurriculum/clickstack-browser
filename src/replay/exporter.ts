@@ -84,7 +84,7 @@ export function toOtlpJson(
               timeUnixNano: toNanoseconds(record.hrTime),
               observedTimeUnixNano: toNanoseconds(record.hrTimeObserved),
               body: toAnyValue(record.body),
-              attributes: toKeyValues(record.attributes as Attributes),
+              attributes: toKeyValues(record.attributes),
             })),
           },
         ],

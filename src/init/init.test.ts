@@ -1,5 +1,9 @@
-import { type Attributes, diag, trace } from "@opentelemetry/api";
-import { SeverityNumber } from "@opentelemetry/api-logs";
+import {
+  type Attributes,
+  diag,
+  SeverityNumber,
+  trace,
+} from "@opentelemetry/api";
 import {
   SessionManager,
   type Session,
@@ -832,7 +836,15 @@ test("ignores a second init on the page, and an init after shutdown", async () =
   first.init({ endpoint: "/otel", serviceName: "web-app", replay: false });
   const second = await load();
   second.init({ endpoint: "/otel", serviceName: "other" });
-  expect(warn).toHaveBeenCalledOnce();
+  expect(
+    warn.mock.calls.filter(([message]) =>
+      message.startsWith("@clickhouse/clickstack-browser"),
+    ),
+  ).toEqual([
+    [
+      "@clickhouse/clickstack-browser: init already ran on this page; this call is ignored",
+    ],
+  ]);
   await first.shutdown();
 
   Reflect.deleteProperty(
