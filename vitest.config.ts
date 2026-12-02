@@ -21,6 +21,7 @@ export default defineConfig({
       "@opentelemetry/browser-sdk",
       "@opentelemetry/browser-sdk/browser-detector",
       "@opentelemetry/browser-sdk/document",
+      "@opentelemetry/browser-sdk/logs",
       "@opentelemetry/browser-sdk/session",
       "@opentelemetry/core",
       "@opentelemetry/instrumentation-long-task",

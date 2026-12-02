@@ -1,13 +1,20 @@
 import {
   type Attributes,
   diag,
+  DiagLogLevel,
+  logs,
   SeverityNumber,
   trace,
 } from "@opentelemetry/api";
+import { startLogsSdk } from "@opentelemetry/browser-sdk/logs";
 import {
   SessionManager,
   type Session,
 } from "@opentelemetry/browser-sdk/session";
+import {
+  LoggerProvider,
+  type ReadableLogRecord,
+} from "@opentelemetry/sdk-logs";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { expect, test, vi } from "vitest";
 import type { RecordFunction } from "../replay/recorder.ts";
@@ -35,6 +42,36 @@ function storedSessionId(): string | undefined {
   return stored === null
     ? undefined
     : (JSON.parse(stored) as { id: string }).id;
+}
+
+// Upstream warns whenever a signal has no exportConfig.url, and one would add a second exporter
+const UPSTREAM_EXPORT_WARNINGS = [
+  [
+    "Export configuration URL is missing. Configured processors should handle LogRecord exports.",
+  ],
+  [
+    "Export configuration URL is missing. Configured processors should handle Span exports.",
+  ],
+];
+
+// Instrumentations warn through component loggers, which spying on diag.warn misses. Upstream
+// replaces the diag logger on its first start on the page, so that start happens first.
+function recordDiagWarnings(): unknown[][] {
+  startLogsSdk({ setGlobals: false, processors: [], logLevel: "WARN" });
+  const warnings: unknown[][] = [];
+  const ignore = (): void => undefined;
+  diag.setLogger(
+    {
+      warn: (...args) => warnings.push(args),
+      error: ignore,
+      info: ignore,
+      debug: ignore,
+      verbose: ignore,
+    },
+    { logLevel: DiagLogLevel.WARN, suppressOverrideMessage: true },
+  );
+
+  return warnings;
 }
 
 async function replayBodies(): Promise<string[]> {
@@ -184,6 +221,7 @@ test("hands ended spans to spanProcessors with the attributes this package adds"
 });
 
 test("sends web vitals with no trace, even while an interaction is open", async () => {
+  const warnings = recordDiagWarnings();
   const module = await load();
   module.init({
     endpoint: "/otel",
@@ -204,6 +242,7 @@ test("sends web vitals with no trace, even while an interaction is open", async 
     expect(vital.traceId ?? "").toBe("");
     expect(vital.spanId ?? "").toBe("");
   }
+  expect(warnings).toEqual(UPSTREAM_EXPORT_WARNINGS);
 });
 
 test("takes session ids from sessionIdGenerator and keeps sessions in sessionStore", async () => {
@@ -730,6 +769,40 @@ test.each(Object.keys(INSTRUMENTATION_OUTPUT))(
   },
 );
 
+test("shutdown stops recording failed resource loads", async () => {
+  const module = await load();
+  module.init({ endpoint: "/otel", serviceName: "web-app", replay: false });
+  await started(module);
+  await module.shutdown();
+
+  const records: ReadableLogRecord[] = [];
+  logs.disable();
+  logs.setGlobalLoggerProvider(
+    new LoggerProvider({
+      processors: [
+        {
+          onEmit: (record) => records.push(record),
+          forceFlush: () => Promise.resolve(),
+          shutdown: () => Promise.resolve(),
+        },
+      ],
+    }),
+  );
+  const image = document.createElement("img");
+  const failed = new Promise((resolve) => {
+    image.addEventListener("error", resolve);
+  });
+  image.src = "/missing-after-shutdown.png";
+  document.body.append(image);
+  await failed;
+  image.remove();
+  recordException(new Error("after shutdown"));
+
+  expect(records.map((record) => record.attributes["exception.type"])).toEqual([
+    "Error",
+  ]);
+});
+
 test("shutdown during start leaves nothing running", async () => {
   const module = await load();
   module.init({ endpoint: "/otel", serviceName: "web-app" });
@@ -831,21 +904,19 @@ test("starts nothing without an endpoint or a service name", async () => {
 });
 
 test("ignores a second init on the page, and an init after shutdown", async () => {
-  const warn = vi.spyOn(diag, "warn");
+  const warnings = recordDiagWarnings();
   const first = await load();
   first.init({ endpoint: "/otel", serviceName: "web-app", replay: false });
+  await started(first);
   const second = await load();
   second.init({ endpoint: "/otel", serviceName: "other" });
-  expect(
-    warn.mock.calls.filter(([message]) =>
-      message.startsWith("@clickhouse/clickstack-browser"),
-    ),
-  ).toEqual([
+  await first.shutdown();
+  expect(warnings).toEqual([
+    ...UPSTREAM_EXPORT_WARNINGS,
     [
       "@clickhouse/clickstack-browser: init already ran on this page; this call is ignored",
     ],
   ]);
-  await first.shutdown();
 
   Reflect.deleteProperty(
     globalThis,

@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+### Upgrade notes
+
+- The 2.x line supports OpenTelemetry JS 3.x: `@opentelemetry/api` `>=1.10.0 <1.11.0` and
+  `@opentelemetry/browser-sdk` `^0.9.1`. Keep a single copy of `@opentelemetry/api` at 1.10.x.
+  Stay on 1.x for OpenTelemetry JS 2.x.
+- `logs` and `SeverityNumber` come from `@opentelemetry/api` instead of
+  `@opentelemetry/api-logs`. The `severityNumber` option of `recordException` takes
+  `@opentelemetry/api`'s `SeverityNumber`; the enum from `@opentelemetry/api-logs` no longer type
+  checks.
+- `init` logs two upstream warnings when it starts, `Export configuration URL is missing`, one for
+  logs and one for traces. The browser SDK warns whenever a signal's own processors export.
 
 ### Added
 
