@@ -165,7 +165,7 @@ async function post(url, headers, body, outlivePage) {
 *
 * @internal
 */
-const VERSION = "1.2.1";
+const VERSION = "2.0.0";
 // src/rum/sanitize-url.ts
 const EVENTS_WITHOUT_HOOK = /* @__PURE__ */ new Set(["browser.navigation_timing", "browser.resource_timing"]);
 /**

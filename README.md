@@ -17,11 +17,11 @@ The package is ESM only. `@opentelemetry/api` and `@opentelemetry/browser-sdk` a
 dependencies, which npm and pnpm install automatically. With Yarn, add them yourself:
 
 ```sh
-yarn add @clickhouse/clickstack-browser @opentelemetry/api@~1.9.1 @opentelemetry/browser-sdk@^0.6.0
+yarn add @clickhouse/clickstack-browser @opentelemetry/api@~1.10.0 @opentelemetry/browser-sdk@^0.9.1
 ```
 
-Keep a single copy of `@opentelemetry/api` at 1.9.x; `npm ls @opentelemetry/api` lists them. A copy
-at another version, including 1.10 from OpenTelemetry JS 3.x, makes registration fail silently, so
+Keep a single copy of `@opentelemetry/api` at 1.10.x; `npm ls @opentelemetry/api` lists them. A copy
+at another version, including 1.9 from OpenTelemetry JS 2.x, makes registration fail silently, so
 the SDK's telemetry or the spans from your own `trace.getTracer()` calls go missing.
 
 ### Script tag
@@ -71,36 +71,36 @@ Call `init` once per page load, at the top level of your entry module (`instrume
 in Next.js, `src/main.ts` in Vite), not in a component effect. Replays mask all text and form values
 by default. Set `maskAllText: false` to see the text ([Privacy](#privacy)).
 
-| Option                | Default   | Meaning                                                                                                                                                                                                                               |
-| --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `endpoint`            | Required  | OTLP/HTTP base URL of the collector, or a same-origin path such as `/otel` that your server forwards. `/v1/traces` and `/v1/logs` are appended. Not needed when both signal endpoints are set.                                        |
-| `tracesEndpoint`      | None      | Full URL for traces, used as is, like `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`. Replaces the traces URL built from `endpoint`.                                                                                                            |
-| `logsEndpoint`        | None      | Full URL for logs and replay, used as is, like `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`. Replaces the logs URL built from `endpoint`.                                                                                                       |
-| `serviceName`         | Required  | `service.name` of all telemetry.                                                                                                                                                                                                      |
-| `serviceVersion`      | None      | `service.version`, such as `2.0.0` or a commit SHA, to compare releases.                                                                                                                                                              |
-| `environment`         | None      | `deployment.environment.name`, such as `production` or `staging`.                                                                                                                                                                     |
-| `resourceAttributes`  | None      | Further resource attributes of all telemetry, replay records included, such as `service.namespace`. The options above win over the same keys.                                                                                         |
-| `apiKey`              | None      | Ingestion key, sent as the `authorization` header. Anyone who loads the page can read it; to keep it private, send to a same-origin path whose server adds the header.                                                                |
-| `traceOrigins`        | None      | Backends whose fetch and XHR requests carry trace context ([Trace propagation and CORS](#trace-propagation-and-cors)). A string matches every URL under that origin; a RegExp is matched against the URL.                             |
-| `ignoreUrls`          | None      | Requests that fetch, XHR and resource timing don't record, such as long polling. A string must equal the full URL; a RegExp is matched against it. The collector's own URLs are always ignored.                                       |
-| `spanProcessors`      | None      | Further span processors, such as one that copies ended spans to another tool. They see every attribute this package adds and run before the exporter.                                                                                 |
-| `interactions`        | `false`   | Starts an interaction span at page load (`pageload`), on each click and submit, and on `startInteraction`. Spans started with no active span, such as after an `await`, join it. It ends 1 s after its last span ends, or after 30 s. |
-| `replay`              | `true`    | `false` turns session replay off, and the recorder (rrweb) is never downloaded.                                                                                                                                                       |
-| `maskAllText`         | `true`    | Masks all text in the replay. With `false`, elements with the `rr-mask` class stay masked ([Privacy](#privacy)).                                                                                                                      |
-| `maskAllInputs`       | `true`    | Masks the values of all inputs, text areas and selects. With `false`, only passwords are masked.                                                                                                                                      |
-| `record`              | None      | An rrweb the app runs itself, or a promise of one, for example to share one recording with another tool. It owns masking, so `maskAllText` and `maskAllInputs` can't be given beside it. Its input events must carry `userTriggered`. |
-| `fetch`               | `true`    | Spans for `fetch` requests.                                                                                                                                                                                                           |
-| `xhr`                 | `true`    | Spans for `XMLHttpRequest` requests.                                                                                                                                                                                                  |
-| `errors`              | `true`    | `exception` events for uncaught errors, unhandled rejections and failed resource loads.                                                                                                                                               |
-| `exceptionAttributes` | None      | Further attributes for each uncaught error's and unhandled rejection's `exception` event, read from the thrown value ([Errors](#errors)). A hook that throws adds nothing.                                                            |
-| `navigation`          | `true`    | `browser.navigation` events.                                                                                                                                                                                                          |
-| `navigationTiming`    | `true`    | A `browser.navigation_timing` event for the page load.                                                                                                                                                                                |
-| `resourceTiming`      | `true`    | A `browser.resource_timing` event for each resource the page loads.                                                                                                                                                                   |
-| `userAction`          | `true`    | `browser.user_action.click` events.                                                                                                                                                                                                   |
-| `webVitals`           | `true`    | `browser.web_vital` events. They carry no trace: a vital is reported long after it is measured, often on the next click or when the page is hidden.                                                                                   |
-| `longTask`            | `true`    | Spans for long tasks.                                                                                                                                                                                                                 |
-| `console`             | `'error'` | Console level recorded as log events: `'error'`, `'warn'`, `'info'` (with `console.log`), `'debug'`, or `false`.                                                                                                                      |
-| `sanitizeUrl`         | None      | Rewrites URLs before they are recorded, for example to drop tokens from query strings ([Privacy](#privacy)).                                                                                                                          |
+| Option                | Default   | Meaning                                                                                                                                                                                                                                           |
+| --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoint`            | Required  | OTLP/HTTP base URL of the collector, or a same-origin path such as `/otel` that your server forwards. `/v1/traces` and `/v1/logs` are appended. Not needed when both signal endpoints are set.                                                    |
+| `tracesEndpoint`      | None      | Full URL for traces, used as is, like `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`. Replaces the traces URL built from `endpoint`.                                                                                                                        |
+| `logsEndpoint`        | None      | Full URL for logs and replay, used as is, like `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`. Replaces the logs URL built from `endpoint`.                                                                                                                   |
+| `serviceName`         | Required  | `service.name` of all telemetry.                                                                                                                                                                                                                  |
+| `serviceVersion`      | None      | `service.version`, such as `2.0.0` or a commit SHA, to compare releases.                                                                                                                                                                          |
+| `environment`         | None      | `deployment.environment.name`, such as `production` or `staging`.                                                                                                                                                                                 |
+| `resourceAttributes`  | None      | Further resource attributes of all telemetry, replay records included, such as `service.namespace`. The options above win over the same keys.                                                                                                     |
+| `apiKey`              | None      | Ingestion key, sent as the `authorization` header. Anyone who loads the page can read it; to keep it private, send to a same-origin path whose server adds the header.                                                                            |
+| `traceOrigins`        | None      | Backends whose fetch and XHR requests carry trace context ([Trace propagation and CORS](#trace-propagation-and-cors)). A string matches every URL under that origin; a RegExp is matched against the URL.                                         |
+| `ignoreUrls`          | None      | Requests that fetch, XHR and resource timing don't record, such as long polling, and resources whose failed loads aren't recorded. A string must equal the full URL; a RegExp is matched against it. The collector's own URLs are always ignored. |
+| `spanProcessors`      | None      | Further span processors, such as one that copies ended spans to another tool. They see every attribute this package adds and run before the exporter.                                                                                             |
+| `interactions`        | `false`   | Starts an interaction span at page load (`pageload`), on each click and submit, and on `startInteraction`. Spans started with no active span, such as after an `await`, join it. It ends 1 s after its last span ends, or after 30 s.             |
+| `replay`              | `true`    | `false` turns session replay off, and the recorder (rrweb) is never downloaded.                                                                                                                                                                   |
+| `maskAllText`         | `true`    | Masks all text in the replay. With `false`, elements with the `rr-mask` class stay masked ([Privacy](#privacy)).                                                                                                                                  |
+| `maskAllInputs`       | `true`    | Masks the values of all inputs, text areas and selects. With `false`, only passwords are masked.                                                                                                                                                  |
+| `record`              | None      | An rrweb the app runs itself, or a promise of one, for example to share one recording with another tool. It owns masking, so `maskAllText` and `maskAllInputs` can't be given beside it. Its input events must carry `userTriggered`.             |
+| `fetch`               | `true`    | Spans for `fetch` requests.                                                                                                                                                                                                                       |
+| `xhr`                 | `true`    | Spans for `XMLHttpRequest` requests.                                                                                                                                                                                                              |
+| `errors`              | `true`    | `exception` events for uncaught errors, unhandled rejections and failed resource loads.                                                                                                                                                           |
+| `exceptionAttributes` | None      | Further attributes for each uncaught error's and unhandled rejection's `exception` event, read from the thrown value ([Errors](#errors)). A hook that throws adds nothing.                                                                        |
+| `navigation`          | `true`    | `browser.navigation` events.                                                                                                                                                                                                                      |
+| `navigationTiming`    | `true`    | A `browser.navigation_timing` event for the page load.                                                                                                                                                                                            |
+| `resourceTiming`      | `true`    | A `browser.resource_timing` event for each resource the page loads.                                                                                                                                                                               |
+| `userAction`          | `true`    | `browser.user_action.click` events.                                                                                                                                                                                                               |
+| `webVitals`           | `true`    | `browser.web_vital` events. They carry no trace: a vital is reported long after it is measured, often on the next click or when the page is hidden.                                                                                               |
+| `longTask`            | `true`    | Spans for long tasks.                                                                                                                                                                                                                             |
+| `console`             | `'error'` | Console level recorded as log events: `'error'`, `'warn'`, `'info'` (with `console.log`), `'debug'`, or `false`.                                                                                                                                  |
+| `sanitizeUrl`         | None      | Rewrites URLs before they are recorded, for example to drop tokens from query strings ([Privacy](#privacy)).                                                                                                                                      |
 
 Without a `serviceName` and an http(s) `endpoint` (or both signal endpoints), `init` logs an error
 and starts nothing, and a later valid call still starts. Unknown options are ignored with a warning.
@@ -163,13 +163,44 @@ try {
 - `exceptionAttributes` adds attributes read from the thrown value to the event of each uncaught
   error and unhandled rejection, for example the id another error tracker gave the same error, so
   the two records can be found from each other.
-- Failed loads have the type `ResourceLoadError` and the URL in `url.full`.
+- Failed loads have the type `ResourceLoadError` and the URL in `url.full`. Loads of `ignoreUrls`
+  aren't recorded, so ignoring other origins also drops third-party scripts that ad blockers stop.
 - Errors thrown by a script from another origin, such as a CDN, arrive as `Script error.` with no
   message or stack, unless its `<script>` tag has `crossorigin="anonymous"` and the server sends
   `Access-Control-Allow-Origin`.
 - Calling `recordException` for an error that is also passed to `console.error` records it twice.
 - Inside an active span, `recordException` links the event to it. Browsers lose the active span
   after an `await`, unless `interactions` is on, which links it to the open interaction.
+
+### Sentry
+
+Apps that report errors with `@sentry/browser` 11 can send the same spans to Sentry with
+`SentrySpanProcessor` from `@clickhouse/clickstack-browser/sentry`, which needs `@sentry/core` at
+the version `@sentry/browser` uses. It does what `SentrySpanProcessor` of
+`@sentry/opentelemetry` 10 did, which no longer exists in 11 and needs OpenTelemetry JS 2.x:
+
+```ts
+import * as Sentry from "@sentry/browser";
+import { init } from "@clickhouse/clickstack-browser";
+import { SentrySpanProcessor } from "@clickhouse/clickstack-browser/sentry";
+
+Sentry.init({ dsn: "https://public@example.ingest.sentry.io/1" });
+init({
+  endpoint: "https://otel.example.com",
+  serviceName: "web-app",
+  spanProcessors: [new SentrySpanProcessor()],
+});
+```
+
+- Each root span becomes a Sentry transaction, with the spans under it as its child spans, under
+  the same trace and span ids. Its op and name are inferred from HTTP, database, RPC, messaging and
+  FaaS attributes, and its status from the span status or an HTTP or gRPC status code.
+- A span whose parent is remote, such as one continuing a trace from a message, starts a
+  transaction. A span that ends after its root was sent becomes a transaction of its own. Spans wait
+  up to 5 minutes for their root to end.
+- Every span the OpenTelemetry sampler records is sent; Sentry's `tracesSampleRate` does not
+  apply. `beforeSendTransaction` sees each transaction and can drop it, whatever the
+  `traceLifecycle`.
 
 ## Privacy
 
@@ -248,12 +279,8 @@ startBrowserSdk({
     processors: [createSessionSpanProcessor(sessionManager)],
     exportConfig: { url: tracesUrl },
   },
-  // enabled: false lets the SDK enable them once its providers exist.
   instrumentations: [
-    new FetchInstrumentation({
-      ignoreUrls: [tracesUrl, logsUrl],
-      enabled: false,
-    }),
+    new FetchInstrumentation({ ignoreUrls: [tracesUrl, logsUrl] }),
   ],
 });
 
@@ -311,8 +338,8 @@ const replay = startReplay({
 
 - Browsers: Baseline Widely available (ES2022). No `eval`, so a strict Content Security Policy
   works; `connect-src` must allow the endpoint.
-- OpenTelemetry: the 1.x line supports OpenTelemetry JS 2.x: `@opentelemetry/api` `>=1.9.1 <1.10.0`
-  and `@opentelemetry/browser-sdk` `^0.6.0`.
+- OpenTelemetry: the 2.x line supports OpenTelemetry JS 3.x: `@opentelemetry/api` `>=1.10.0 <1.11.0`
+  and `@opentelemetry/browser-sdk` `^0.9.1`. The 1.x line supports OpenTelemetry JS 2.x.
 
 ## Testing
 
