@@ -220,6 +220,44 @@ test("splits a large event into chunks that share its number and timestamp", asy
   expect((JSON.parse(bodies(chunks)) as { type: number }).type).toBe(3);
 });
 
+test("leaves out fonts embedded in CSS, in the snapshot and in later style changes, and keeps other data URLs", async () => {
+  const font = (name: string, mime: string): string =>
+    `@font-face { font-family: ${name}; src: url("data:${mime};base64,${name}FontBytes"); }`;
+  const image = `.logo { background: url("data:image/png;base64,ImageBytes"); }`;
+  const style = document.createElement("style");
+  style.textContent = font("Snapshot", "font/woff2") + image;
+  document.head.append(style);
+  const adopted = new CSSStyleSheet();
+  adopted.replaceSync(font("Adopted", "font/ttf"));
+  document.adoptedStyleSheets = [adopted];
+  const added = document.createElement("style");
+  added.textContent = font("Added", "application/x-font-ttf");
+
+  try {
+    const h = await started();
+    const before = h.records.length;
+
+    document.head.append(added);
+    style.sheet?.insertRule(font("Inserted", "application/font-woff"));
+    await vi.waitFor(() => {
+      expect(bodies(h.records.slice(before))).toContain("Inserted");
+    });
+
+    const sent = bodies(h.records);
+
+    for (const name of ["Snapshot", "Adopted", "Added", "Inserted"]) {
+      expect(sent).toContain(`font-family: ${name}`);
+      expect(sent).not.toContain(`${name}FontBytes`);
+    }
+    expect(sent).toContain("url()");
+    expect(sent).toContain("ImageBytes");
+  } finally {
+    style.remove();
+    added.remove();
+    document.adoptedStyleSheets = [];
+  }
+});
+
 test("a new session in a visible tab starts at the first user input, with new numbers and later offsets", async () => {
   const h = await started();
   const before = h.records.length;

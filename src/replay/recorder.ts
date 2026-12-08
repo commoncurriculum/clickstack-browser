@@ -100,7 +100,8 @@ export interface RecorderOptions {
  * @remarks
  * Each event becomes one or more chunks with a limited size. Per session, `rr-web.event` numbers the
  * events and `rr-web.offset` numbers the records, both starting at 1, and the first
- * event is a meta event followed by a full snapshot.
+ * event is a meta event followed by a full snapshot. Fonts embedded in CSS as data URLs are left
+ * out.
  *
  * After a session change, nothing is recorded until the tab is visible.
  * For visible tabs, nothing is recorded until the first user input, then a full snapshot opens
@@ -361,7 +362,9 @@ export class Recorder {
             data: { ...event.data, href: sanitizeUrl(event.data.href) },
           }
         : event;
-    const chunks = splitIntoChunks(JSON.stringify(recorded));
+    const chunks = splitIntoChunks(
+      JSON.stringify(recorded).replace(EMBEDDED_FONT, "url()"),
+    );
     const eventNumber = ++this.#events;
 
     chunks.forEach((body, index) => {
@@ -468,6 +471,11 @@ function isFromBlockedFrame(
 
   return false;
 }
+
+// A font in a data URL is base64, which barely compresses, so a page that embeds fonts in its CSS
+// sends mostly font bytes. Replay draws its text in a fallback font instead.
+const EMBEDDED_FONT =
+  /url\((?:\\"|')?data:(?:font\/|application\/(?:x-)?font)[^)]*\)/g;
 
 // Focus and blur fire on element.focus(), and input written by scripts carries userTriggered
 // false, so neither counts as user input.
