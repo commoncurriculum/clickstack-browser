@@ -367,7 +367,7 @@ function isFromBlockedFrame(event, mirror) {
 	for (let node = id === void 0 ? null : mirror.getNode(id); node; node = (node.ownerDocument ?? node).defaultView?.frameElement) if (mirror.getMeta(node)?.attributes?.rr_width !== void 0) return true;
 	return false;
 }
-const EMBEDDED_FONT = /url\((?:\\"|')?data:(?:font\/|application\/(?:x-)?font)[^)]*\)/g;
+const EMBEDDED_FONT = /url\((\\"|'|)data:(?:font\/|application\/(?:x-)?font)[^"'\\)]*\1\)/gi;
 function isUserInput(event) {
 	if (event.type !== 3) return false;
 	const { data } = event;
