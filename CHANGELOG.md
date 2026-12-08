@@ -10,7 +10,8 @@
 
 ### Fixed
 
-- Replay no longer records fonts embedded in CSS as data URLs, as [Privacy](README.md#privacy)
+- Replay no longer records `font/*` and `application/(x-)font*` fonts embedded in CSS as data
+  URLs, as [Privacy](README.md#privacy)
   says of web fonts. A page or extension that embeds fonts sent them in every snapshot, where
   they took about a third of the compressed replay.
 

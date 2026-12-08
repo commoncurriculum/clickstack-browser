@@ -473,9 +473,11 @@ function isFromBlockedFrame(
 }
 
 // A font in a data URL is base64, which barely compresses, so a page that embeds fonts in its CSS
-// sends mostly font bytes. Replay draws its text in a fallback font instead.
+// sends mostly font bytes. Replay draws its text in a fallback font instead. The pattern runs on
+// the serialized event, where a CSS double quote is `\"`; it never crosses a quote, so text that
+// only looks like the start of a font URL cannot swallow the rest of the event.
 const EMBEDDED_FONT =
-  /url\((?:\\"|')?data:(?:font\/|application\/(?:x-)?font)[^)]*\)/g;
+  /url\((\\"|'|)data:(?:font\/|application\/(?:x-)?font)[^"'\\)]*\1\)/gi;
 
 // Focus and blur fire on element.focus(), and input written by scripts carries userTriggered
 // false, so neither counts as user input.
