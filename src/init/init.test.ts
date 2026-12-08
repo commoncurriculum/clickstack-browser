@@ -154,7 +154,7 @@ test("adds trace headers to requests to the listed origins only", async () => {
   expect(headerOf("https://other-example-api.clickhouse.com/users")).toBeNull();
 });
 
-test("records no spans for requests to ignoreUrls", async () => {
+test("records no spans for requests to ignoreUrls, nor failed loads of them", async () => {
   const module = await load();
   module.init({
     endpoint: "/otel",
@@ -163,6 +163,7 @@ test("records no spans for requests to ignoreUrls", async () => {
     ignoreUrls: [
       "https://example-api.clickhouse.com/exact",
       /\/longpoll(?:[/?#]|$)/,
+      /\/ignored-ad\.js$/,
     ],
   });
 
@@ -175,6 +176,13 @@ test("records no spans for requests to ignoreUrls", async () => {
   ]) {
     await (await fetch(url)).text();
   }
+  for (const src of ["/ignored-ad.js", "/recorded-missing.js"]) {
+    const script = Object.assign(document.createElement("script"), { src });
+    document.body.append(script);
+    await new Promise((resolve) => {
+      script.addEventListener("error", resolve);
+    });
+  }
   await new Promise((resolve) => setTimeout(resolve, 50));
   await module.shutdown();
 
@@ -182,6 +190,10 @@ test("records no spans for requests to ignoreUrls", async () => {
   expect(traces).toContain("https://example-api.clickhouse.com/recorded");
   expect(traces).not.toContain("https://example-api.clickhouse.com/exact");
   expect(traces).not.toContain("longpoll");
+
+  const logs = await rumBodies("/otel/v1/logs");
+  expect(logs).toContain("recorded-missing.js");
+  expect(logs).not.toContain("ignored-ad.js");
 });
 
 test("hands ended spans to spanProcessors with the attributes this package adds", async () => {

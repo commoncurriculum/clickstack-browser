@@ -10,6 +10,9 @@
 
 ### Fixed
 
+- `ignoreUrls` also applies to failed resource loads: a `ResourceLoadError` is no longer recorded
+  for a URL it matches, so a page that ignores other origins no longer records the ad and analytics
+  scripts that blockers stop.
 - Replay no longer records fonts embedded in CSS as data URLs with a font MIME type, as
   [Privacy](README.md#privacy) says of web fonts. A page or extension that embeds fonts sent them
   in every snapshot, where they took about a third of the compressed replay.

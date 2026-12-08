@@ -198,8 +198,9 @@ test("recordException emits an exception event with the given attributes", () =>
 });
 
 test("failed resource loads become ResourceLoadError events until the listener is removed", async () => {
-  const stop = listenForResourceErrors((url) =>
-    url.replace(location.origin, "https://example.clickhouse.com"),
+  const stop = listenForResourceErrors(
+    (url) => url.replace(location.origin, "https://example.clickhouse.com"),
+    [],
   );
   const image = document.createElement("img");
   image.src = "/missing-image.png";
@@ -229,7 +230,7 @@ test("failed resource loads become ResourceLoadError events until the listener i
 });
 
 test("records failed scripts, stylesheets and media, and ignores errors without a resource URL", async () => {
-  const stop = listenForResourceErrors(undefined);
+  const stop = listenForResourceErrors(undefined, []);
   const script = Object.assign(document.createElement("script"), {
     src: "/missing.js",
   });
@@ -262,7 +263,7 @@ test("records failed scripts, stylesheets and media, and ignores errors without 
 });
 
 test("leaves the URL out when sanitizeUrl returns an empty string", async () => {
-  const stop = listenForResourceErrors(() => "");
+  const stop = listenForResourceErrors(() => "", []);
   const image = document.createElement("img");
   image.src = "/missing-image-3.png";
   document.body.append(image);
@@ -277,4 +278,30 @@ test("leaves the URL out when sanitizeUrl returns an empty string", async () => 
     "exception.type": "ResourceLoadError",
     "exception.message": "Failed to load <img>",
   });
+});
+
+test("skips failed loads of ignoreUrls, matched before sanitizeUrl rewrites them", async () => {
+  const stop = listenForResourceErrors(
+    (url) => url.replace(location.origin, "https://example.clickhouse.com"),
+    [`${location.origin}/ignored-exact.png`, /\/ignored-pattern\//],
+  );
+  const failures = [
+    "/ignored-exact.png",
+    "/ignored-pattern/image.png",
+    "/recorded-image.png",
+  ].map((src) => {
+    const image = Object.assign(document.createElement("img"), { src });
+    const failed = new Promise((resolve) => {
+      image.addEventListener("error", resolve);
+    });
+    document.body.append(image);
+    return failed;
+  });
+  await Promise.all(failures);
+
+  stop();
+
+  expect(records.map((r) => r.attributes["url.full"])).toEqual([
+    "https://example.clickhouse.com/recorded-image.png",
+  ]);
 });

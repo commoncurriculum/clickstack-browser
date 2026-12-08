@@ -5,6 +5,7 @@ import {
   type Attributes,
 } from "@opentelemetry/api";
 import { ErrorsInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/errors";
+import { isUrlIgnored } from "@opentelemetry/core";
 import type { LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import {
   ATTR_EXCEPTION_MESSAGE,
@@ -265,11 +266,14 @@ export interface RecordExceptionOptions {
  * `window` without capture, never sees them.
  *
  * @param sanitizeUrl - The guarded URL rewriter, if any.
+ * @param ignoreUrls - Resources whose failed loads are not recorded, matched against the URL before
+ * `sanitizeUrl` rewrites it, as fetch and XHR match requests.
  * @returns A function that removes the listener.
  * @internal
  */
 export function listenForResourceErrors(
   sanitizeUrl: ((url: string) => string) | undefined,
+  ignoreUrls: (string | RegExp)[],
 ): () => void {
   const onError = ({ target }: Event): void => {
     if (!(target instanceof Element)) {
@@ -277,7 +281,7 @@ export function listenForResourceErrors(
     }
 
     const url = resourceUrl(target);
-    if (!url) {
+    if (!url || isUrlIgnored(url, ignoreUrls)) {
       return;
     }
 
@@ -311,10 +315,12 @@ export function listenForResourceErrors(
  */
 export class ErrorsAndResourceLoadsInstrumentation extends ErrorsInstrumentation {
   #sanitizeUrl: ((url: string) => string) | undefined;
+  #ignoreUrls: (string | RegExp)[];
   #stopResourceErrors: (() => void) | undefined;
 
   constructor(
     sanitizeUrl: ((url: string) => string) | undefined,
+    ignoreUrls: (string | RegExp)[],
     customAttributes: ((error: unknown) => Attributes) | undefined,
   ) {
     super({
@@ -324,11 +330,15 @@ export class ErrorsAndResourceLoadsInstrumentation extends ErrorsInstrumentation
       }),
     });
     this.#sanitizeUrl = sanitizeUrl;
+    this.#ignoreUrls = ignoreUrls;
   }
 
   protected override _onEnable(): void {
     super._onEnable();
-    this.#stopResourceErrors = listenForResourceErrors(this.#sanitizeUrl);
+    this.#stopResourceErrors = listenForResourceErrors(
+      this.#sanitizeUrl,
+      this.#ignoreUrls,
+    );
   }
 
   protected override _onDisable(): void {
