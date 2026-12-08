@@ -199,9 +199,10 @@ export interface ClickStackBrowserCommonOptions {
    */
   sanitizeUrl?: ((url: string) => string) | undefined;
   /**
-   * Requests that fetch, XHR and resource timing do not record, such as long-polling requests. A
-   * string must equal the full request URL, and a regular expression is matched against it. The
-   * collector's own URLs are always ignored. Default: none.
+   * Requests that fetch, XHR and resource timing do not record, such as long-polling requests, and
+   * resources whose failed loads are not recorded as `ResourceLoadError`s, such as third-party
+   * scripts that ad blockers stop. A string must equal the full request URL, and a regular
+   * expression is matched against it. The collector's own URLs are always ignored. Default: none.
    */
   ignoreUrls?: (string | RegExp)[] | undefined;
   /**
@@ -461,6 +462,7 @@ async function start(
     options.errors !== false &&
       new ErrorsAndResourceLoadsInstrumentation(
         sanitizeUrl,
+        ignoreUrls,
         options.exceptionAttributes,
       ),
     options.navigation !== false && new NavigationInstrumentation(sanitize),

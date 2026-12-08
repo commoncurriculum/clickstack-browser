@@ -184,6 +184,34 @@ test("records no spans for requests to ignoreUrls", async () => {
   expect(traces).not.toContain("longpoll");
 });
 
+test("records no ResourceLoadError for failed loads of ignoreUrls", async () => {
+  const module = await load();
+  module.init({
+    endpoint: "/otel",
+    serviceName: "web-app",
+    replay: false,
+    ignoreUrls: [/\/ignored-ad\.js$/],
+  });
+
+  await started(module);
+
+  await Promise.all(
+    ["/ignored-ad.js", "/recorded-missing.js"].map((src) => {
+      const script = Object.assign(document.createElement("script"), { src });
+      const failed = new Promise((resolve) => {
+        script.addEventListener("error", resolve);
+      });
+      document.body.append(script);
+      return failed;
+    }),
+  );
+  await module.shutdown();
+
+  const logs = await rumBodies("/otel/v1/logs");
+  expect(logs).toContain("recorded-missing.js");
+  expect(logs).not.toContain("ignored-ad.js");
+});
+
 test("hands ended spans to spanProcessors with the attributes this package adds", async () => {
   const ended: ReadableSpan[] = [];
   const module = await load();
