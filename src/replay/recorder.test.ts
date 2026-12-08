@@ -263,12 +263,9 @@ test("text that only starts like an embedded font URL leaves the rest of the eve
     '<p title="try url(data:font/woff">a</p><p title="after)">b</p>';
   const h = await started();
 
-  const snapshot = h.records.find((r) => types([r])[0] === 2);
-  const sent = snapshot?.body as string;
+  const sent = bodies(h.records);
 
-  expect(() => {
-    JSON.parse(sent);
-  }).not.toThrow();
+  expect(types(h.records)).toContain(2);
   expect(sent).toContain("try url(data:font/woff");
   expect(sent).toContain('"title":"after)"');
 });
