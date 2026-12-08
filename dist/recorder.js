@@ -134,7 +134,8 @@ var recorder_exports = /* @__PURE__ */ __exportAll({ Recorder: () => Recorder })
 * @remarks
 * Each event becomes one or more chunks with a limited size. Per session, `rr-web.event` numbers the
 * events and `rr-web.offset` numbers the records, both starting at 1, and the first
-* event is a meta event followed by a full snapshot.
+* event is a meta event followed by a full snapshot. Fonts embedded in CSS as data URLs are left
+* out.
 *
 * After a session change, nothing is recorded until the tab is visible.
 * For visible tabs, nothing is recorded until the first user input, then a full snapshot opens
@@ -312,7 +313,7 @@ var Recorder = class {
 				href: sanitizeUrl(event.data.href)
 			}
 		} : event;
-		const chunks = splitIntoChunks(JSON.stringify(recorded));
+		const chunks = splitIntoChunks(JSON.stringify(recorded).replace(EMBEDDED_FONT, "url()"));
 		const eventNumber = ++this.#events;
 		chunks.forEach((body, index) => {
 			this.#logger.emit({
@@ -366,6 +367,7 @@ function isFromBlockedFrame(event, mirror) {
 	for (let node = id === void 0 ? null : mirror.getNode(id); node; node = (node.ownerDocument ?? node).defaultView?.frameElement) if (mirror.getMeta(node)?.attributes?.rr_width !== void 0) return true;
 	return false;
 }
+const EMBEDDED_FONT = /url\((?:\\"|')?data:(?:font\/|application\/(?:x-)?font)[^)]*\)/g;
 function isUserInput(event) {
 	if (event.type !== 3) return false;
 	const { data } = event;
