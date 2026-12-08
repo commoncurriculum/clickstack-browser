@@ -8,6 +8,12 @@
   transactions through `@sentry/browser` 11, as `SentrySpanProcessor` of `@sentry/opentelemetry` 10
   did ([Sentry](README.md#sentry)). `@sentry/core` 11 is an optional peer dependency.
 
+### Fixed
+
+- Replay no longer records fonts embedded in CSS as data URLs, as [Privacy](README.md#privacy)
+  says of web fonts. A page or extension that embeds fonts sent them in every snapshot, where
+  they took about a third of the compressed replay.
+
 ## 2.0.0
 
 ### Upgrade notes
