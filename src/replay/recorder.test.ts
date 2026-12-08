@@ -258,6 +258,18 @@ test("leaves out fonts embedded in CSS, in the snapshot and in later style chang
   }
 });
 
+test("text that only starts like an embedded font URL leaves the rest of the event intact", async () => {
+  document.body.innerHTML =
+    '<p title="try url(data:font/woff">a</p><p title="after)">b</p>';
+  const h = await started();
+
+  const sent = bodies(h.records);
+
+  expect(types(h.records)).toContain(2);
+  expect(sent).toContain("try url(data:font/woff");
+  expect(sent).toContain('"title":"after)"');
+});
+
 test("a new session in a visible tab starts at the first user input, with new numbers and later offsets", async () => {
   const h = await started();
   const before = h.records.length;
