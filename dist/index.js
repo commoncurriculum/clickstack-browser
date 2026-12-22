@@ -683,13 +683,29 @@ function optionWarnings(options) {
 	if ((!options.tracesEndpoint || !options.logsEndpoint) && hasSignalPath(options.endpoint)) warnings.push("endpoint is the collector base URL; its trailing /v1/traces or /v1/logs is dropped");
 	return warnings;
 }
+const MAX_SESSION_SECONDS = 14400;
+function endOverdueSession(sessionManager) {
+	const getSession = sessionManager.getSession.bind(sessionManager);
+	sessionManager.getSession = () => {
+		const { startTimestamp } = getSession();
+		if (Date.now() - startTimestamp >= MAX_SESSION_SECONDS * 1e3 && run.stopping === void 0) resetSession(sessionManager);
+		return getSession();
+	};
+}
+function resetSession(sessionManager) {
+	const { resetSession: reset } = sessionManager;
+	if (typeof reset !== "function") return false;
+	reset.call(sessionManager);
+	return true;
+}
 async function start(options, tracesUrl, logsUrl, warnings) {
 	const sessionManager = createSessionManager({
 		sessionIdGenerator: options.sessionIdGenerator ?? createDefaultSessionIdGenerator(),
 		sessionStore: options.sessionStore ?? createLocalStorageSessionStore(),
-		maxDuration: 14400,
+		maxDuration: MAX_SESSION_SECONDS,
 		inactivityTimeout: 900
 	});
+	endOverdueSession(sessionManager);
 	run.sessionManager = sessionManager;
 	await sessionManager.start();
 	if (run.stopping !== void 0) return;
@@ -829,11 +845,7 @@ function getSessionId() {
 function startNewSession() {
 	const sessionManager = run.sessionManager;
 	if (sessionManager === void 0 || run.sessionId === null || run.stopping !== void 0) return;
-	const { resetSession } = sessionManager;
-	if (typeof resetSession === "function") {
-		resetSession.call(sessionManager);
-		return;
-	}
+	if (resetSession(sessionManager)) return;
 	try {
 		localStorage.removeItem("opentelemetry-session");
 	} catch {}
