@@ -10,6 +10,9 @@
 
 ### Fixed
 
+- A session ends 4 hours after it started even if the computer slept in between. The timer that ends
+  it stands still during sleep while replay stops by the clock, so replay stayed off for as long as
+  the computer had slept.
 - `ignoreUrls` also applies to failed resource loads: a `ResourceLoadError` is no longer recorded
   for a URL it matches, so a page that ignores other origins no longer records the ad and analytics
   scripts that blockers stop.

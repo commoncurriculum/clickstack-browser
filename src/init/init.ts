@@ -391,6 +391,40 @@ function optionWarnings(options: ClickStackBrowserOptions): string[] {
   return warnings;
 }
 
+const MAX_SESSION_SECONDS = 4 * 60 * 60;
+
+// Upstream ends a session with a timer, which stands still while the computer sleeps, but replay
+// stops by the clock. Without this check replay stays off until that timer has caught up.
+function endOverdueSession(sessionManager: SessionManager): void {
+  const getSession = sessionManager.getSession.bind(sessionManager);
+
+  sessionManager.getSession = () => {
+    const { startTimestamp } = getSession();
+    const overdue = Date.now() - startTimestamp >= MAX_SESSION_SECONDS * 1000;
+
+    if (overdue && run.stopping === undefined) {
+      resetSession(sessionManager);
+    }
+
+    return getSession();
+  };
+}
+
+// Upstream's resetSession ends the session, starts a new one and resets its timers, but it is
+// private. Returns false when upstream no longer has it.
+function resetSession(sessionManager: SessionManager): boolean {
+  const { resetSession: reset } = sessionManager as unknown as {
+    resetSession?: () => void;
+  };
+  if (typeof reset !== "function") {
+    return false;
+  }
+
+  reset.call(sessionManager);
+
+  return true;
+}
+
 async function start(
   options: ClickStackBrowserOptions,
   tracesUrl: string,
@@ -401,9 +435,10 @@ async function start(
     sessionIdGenerator:
       options.sessionIdGenerator ?? createDefaultSessionIdGenerator(),
     sessionStore: options.sessionStore ?? createLocalStorageSessionStore(),
-    maxDuration: 4 * 60 * 60,
+    maxDuration: MAX_SESSION_SECONDS,
     inactivityTimeout: 15 * 60,
   });
+  endOverdueSession(sessionManager);
 
   run.sessionManager = sessionManager;
   await sessionManager.start();
@@ -629,16 +664,11 @@ export function startNewSession(): void {
     return;
   }
 
-  // Upstream's resetSession ends the session, starts a new one and resets its timers, but it is
-  // private. Until it is public, a cleared store at least gives the next page load a new session.
-  const { resetSession } = sessionManager as unknown as {
-    resetSession?: () => void;
-  };
-  if (typeof resetSession === "function") {
-    resetSession.call(sessionManager);
+  if (resetSession(sessionManager)) {
     return;
   }
 
+  // A cleared store at least gives the next page load a new session
   try {
     localStorage.removeItem("opentelemetry-session");
   } catch {
