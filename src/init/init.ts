@@ -399,13 +399,14 @@ function endOverdueSession(sessionManager: SessionManager): void {
   const getSession = sessionManager.getSession.bind(sessionManager);
 
   sessionManager.getSession = () => {
-    const session = getSession();
-    const overdue =
-      Date.now() - session.startTimestamp >= MAX_SESSION_SECONDS * 1000;
+    const { startTimestamp } = getSession();
+    const overdue = Date.now() - startTimestamp >= MAX_SESSION_SECONDS * 1000;
 
-    return overdue && run.stopping === undefined && resetSession(sessionManager)
-      ? getSession()
-      : session;
+    if (overdue && run.stopping === undefined) {
+      resetSession(sessionManager);
+    }
+
+    return getSession();
   };
 }
 
