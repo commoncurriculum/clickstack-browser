@@ -996,3 +996,37 @@ test("without upstream's resetSession, startNewSession clears the stored session
   expect(storedSessionId()).toBeUndefined();
   expect(warn).toHaveBeenCalledOnce();
 });
+
+test("a session older than 4 hours by the clock ends on the next input, though its timer stood still during sleep", async () => {
+  document.body.innerHTML = "<button>Save</button>";
+  const module = await load();
+  module.init({ endpoint: "/otel", serviceName: "web-app" });
+  const first = await started(module);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 5 * 60 * 60 * 1000 });
+  try {
+    // A page change after the cap stops rrweb before the user returns
+    document.body.append(document.createElement("p"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    for (let clicks = 0; clicks < 2; clicks += 1) {
+      document.querySelector("button")?.click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+
+    const second = module.getSessionId();
+    expect(second).not.toBe(first);
+
+    await module.shutdown();
+    const types = logRecords((await replayBodies()).join("\n"))
+      .filter((record) => attribute(record, "session.id") === second)
+      .map((record) => {
+        const { body } = record as { body?: { stringValue: string } };
+        return (JSON.parse(body?.stringValue ?? "") as { type: number }).type;
+      });
+    expect(types.slice(0, 2)).toEqual([4, 2]);
+  } finally {
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  }
+});
